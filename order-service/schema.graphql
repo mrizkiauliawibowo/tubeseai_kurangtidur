@@ -1,0 +1,19 @@
+type Order {
+  id: ID!
+  orderId: String!
+  productId: Int!
+  quantity: Int!
+  totalPrice: Float!
+  customerName: String!
+  status: String!
+  createdAt: String
+}
+
+type Query {
+  orders: [Order!]!
+  order(id: ID!): Order
+}
+
+type Mutation {
+  createOrder(productId: Int!, quantity: Int!, customerName: String!): Order!
+}

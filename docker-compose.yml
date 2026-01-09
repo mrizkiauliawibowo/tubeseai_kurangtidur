@@ -1,0 +1,174 @@
+version: '3.8'
+
+networks:
+  microservices-net:
+    driver: bridge
+
+volumes:
+  product_data:
+  order_data:
+  inventory_data:
+  shipping_data:
+
+services:
+  # PRODUCT SERVICE
+  product-db:
+    image: mysql:8.0
+    container_name: product-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: product_db
+    volumes:
+      - product_data:/var/lib/mysql
+    ports:
+      - "3307:3306"
+    networks:
+      - microservices-net
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword"]
+      timeout: 5s
+      interval: 10s
+      retries: 10
+
+  product-service:
+    build: ./product-service
+    container_name: product-service
+    depends_on:
+      product-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: product-db
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: product_db
+      PORT: 4001
+      SERVICE_NAME: Product Service
+    ports:
+      - "4001:4001"
+    networks:
+      - microservices-net
+
+  # ORDER SERVICE
+  order-db:
+    image: mysql:8.0
+    container_name: order-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: order_db
+    volumes:
+      - order_data:/var/lib/mysql
+    ports:
+      - "3308:3306"
+    networks:
+      - microservices-net
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword"]
+      timeout: 5s
+      interval: 10s
+      retries: 10
+
+  order-service:
+    build: ./order-service
+    container_name: order-service
+    depends_on:
+      order-db:
+        condition: service_healthy
+      inventory-service:
+        condition: service_started
+      shipping-service:
+        condition: service_started
+    environment:
+      DB_HOST: order-db
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: order_db
+      PORT: 4002
+      SERVICE_NAME: Order Service
+      INVENTORY_SERVICE_URL: http://inventory-service:4003/graphql
+      SHIPPING_SERVICE_URL: http://shipping-service:4004/graphql
+    ports:
+      - "4002:4002"
+    networks:
+      - microservices-net
+
+  # INVENTORY SERVICE
+  inventory-db:
+    image: mysql:8.0
+    container_name: inventory-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: inventory_db
+    volumes:
+      - inventory_data:/var/lib/mysql
+    ports:
+      - "3309:3306"
+    networks:
+      - microservices-net
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword"]
+      timeout: 5s
+      interval: 10s
+      retries: 10
+
+  inventory-service:
+    build: ./inventory-service
+    container_name: inventory-service
+    depends_on:
+      inventory-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: inventory-db
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: inventory_db
+      PORT: 4003
+      SERVICE_NAME: Inventory Service
+    ports:
+      - "4003:4003"
+    networks:
+      - microservices-net
+
+  # SHIPPING SERVICE
+  shipping-db:
+    image: mysql:8.0
+    container_name: shipping-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: shipping_db
+    volumes:
+      - shipping_data:/var/lib/mysql
+    ports:
+      - "3310:3306"
+    networks:
+      - microservices-net
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword"]
+      timeout: 5s
+      interval: 10s
+      retries: 10
+
+  shipping-service:
+    build: ./shipping-service
+    container_name: shipping-service
+    depends_on:
+      shipping-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: shipping-db
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: shipping_db
+      PORT: 4004
+      SERVICE_NAME: Shipping Service
+    ports:
+      - "4004:4004"
+    networks:
+      - microservices-net

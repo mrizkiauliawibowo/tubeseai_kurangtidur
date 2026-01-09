@@ -1,0 +1,19 @@
+type Shipping {
+  id: ID!
+  orderId: String!
+  customerName: String!
+  status: String!
+  trackingNumber: String
+  estimatedDelivery: String
+  createdAt: String
+}
+
+type Query {
+  shipments: [Shipping!]!
+  shipping(orderId: String!): Shipping
+}
+
+type Mutation {
+  createShipping(orderId: String!, customerName: String!): Shipping!
+  updateShippingStatus(orderId: String!, status: String!): Shipping!
+}

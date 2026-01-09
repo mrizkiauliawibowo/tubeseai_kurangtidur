@@ -1,0 +1,16 @@
+type Inventory {
+  id: ID!
+  productId: Int!
+  stock: Int!
+  lastUpdated: String
+}
+
+type Query {
+  inventory: [Inventory!]!
+  stock(productId: Int!): Inventory
+}
+
+type Mutation {
+  updateStock(productId: Int!, quantity: Int!): Inventory!
+  createInventory(productId: Int!, initialStock: Int!): Inventory!
+}
